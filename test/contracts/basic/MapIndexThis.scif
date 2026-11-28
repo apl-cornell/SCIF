@@ -1,0 +1,14 @@
+// Indexing an address-keyed dependent map with `this`. SCIF requires `this` (not
+// address(this)) as the index of a dependent map, but in Solidity `this` is the
+// contract, not its address, so the generated code must use m[address(this)].
+// Found in Uniswap V2's burn(): balanceOf[address(this)].
+// (An ordinary map takes address(this), as in Solidity; `this` is rejected there.)
+contract MapIndexThis {
+    map(address owner, uint{owner}) _balanceOf;
+
+    constructor() { super(); }
+
+    public uint own() {
+        return _balanceOf[this];
+    }
+}

@@ -20,6 +20,12 @@ import java.util.ArrayList;
 public class Subscript extends TrailerExpr {
 
     Expression index;
+    /**
+     * Whether value is a map whose key type is address. Set during regular type checking
+     * and used by code generation: there, an index of `this` must be emitted as
+     * address(this), because Solidity's `this` is the contract, not its address.
+     */
+    private boolean addressKey = false;
 
     public Subscript(Expression v, Expression i) {
         value = v;
@@ -63,6 +69,10 @@ public class Subscript extends TrailerExpr {
         VarSym valueVarSym = value.getVarInfo(env);
         ScopeContext idx = index.genTypeConstraints(env, now);
         value.genTypeConstraints(env, now);
+
+        if (valueVarSym.typeSym instanceof MapTypeSym mapTypeSym) {
+            addressKey = mapTypeSym.keyType.getName().equals(Utils.BuiltinType2ID(BuiltInT.ADDRESS));
+        }
 
         if (valueVarSym.typeSym instanceof DepMapTypeSym) {
             // index must match, and must be a final address/contract or a principal
@@ -161,7 +171,12 @@ public class Subscript extends TrailerExpr {
 
     @Override
     public compile.ast.Expression solidityCodeGen(List<Statement> result, CompileEnv code) {
-        return new compile.ast.Subscript(value.solidityCodeGen(result, code), index.solidityCodeGen(result, code));
+        compile.ast.Expression indexExp = index.solidityCodeGen(result, code);
+        if (addressKey && index instanceof Name name && name.id.equals(Utils.LABEL_THIS)) {
+            // m[this] on an address-keyed map: Solidity needs m[address(this)].
+            indexExp = new compile.ast.Call(Utils.BuiltinType2ID(BuiltInT.ADDRESS), List.of(indexExp));
+        }
+        return new compile.ast.Subscript(value.solidityCodeGen(result, code), indexExp);
     }
 
     @Override

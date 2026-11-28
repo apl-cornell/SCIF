@@ -24,6 +24,33 @@ public class TestCompilation {
         assertEquals("\"\"", compile.Utils.solidityStringLiteral(""));
     }
 
+    /** A dependent map indexed by `this` must index by address(this) in Solidity. */
+    @Test
+    void testMapIndexThisEmitsAddress() throws Exception {
+        URL input = ClassLoader.getSystemResource("basic/MapIndexThis.scif");
+        assertNotNull(input, "basic/MapIndexThis.scif must be on the test classpath");
+        List<File> files = new ArrayList<>();
+        files.add(new File(input.getFile()));
+        List<SourceFile> roots = Preprocessor.preprocess(files);
+        assertNotNull(roots);
+        assertTrue(TypeChecker.regularTypecheck(roots, m_debug));
+        assertTrue(TypeChecker.ifcTypecheck(roots, m_debug));
+        List<SourceFile> fileRoots = new ArrayList<>();
+        for (SourceFile r : roots) {
+            if (r.getSourceFilePath().equals(input.getPath())) {
+                fileRoots.add(r);
+            }
+        }
+        File outputFile = File.createTempFile("tmp", "sol");
+        outputFile.deleteOnExit();
+        SolCompiler.compile(fileRoots, outputFile);
+        String sol = java.nio.file.Files.readString(outputFile.toPath());
+        assertTrue(sol.contains("_balanceOf[address(this)]"),
+                "expected _balanceOf[address(this)] in the generated Solidity");
+        assertFalse(sol.contains("_balanceOf[this]"),
+                "generated Solidity must not index an address map with the contract itself");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
 //            "applications/Uniswap_ERC20_noe",
@@ -58,6 +85,7 @@ public class TestCompilation {
             "basic/IntegerLiterals",
             "basic/BytesLength",
             "basic/StringLiterals",
+            "basic/MapIndexThis",
             "basic/ExceptionThrowAndCatch",
             "basic/EndroseIf",
             "ifcTypechecking/Wallet_lock_exception",
