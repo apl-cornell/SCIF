@@ -93,6 +93,43 @@ parser code {:
         // logger.debug(s);
     }
 
+    private static final java.math.BigInteger MAX_UINT256 =
+        java.math.BigInteger.ONE.shiftLeft(256).subtract(java.math.BigInteger.ONE);
+
+    /**
+     * The value of an integer literal token. The lexer accepts decimal, hex (0x), binary
+     * (0b) and octal (0o) forms, with optional underscores between digits. Values must
+     * fit in a uint (at most 2**256 - 1). An invalid or out-of-range literal is reported
+     * like a syntax error, and 0 is returned so parsing can continue.
+     */
+    java.math.BigInteger integerLiteral(String text, int left, int right) {
+        String digits = text.replace("_", "");
+        int radix = 10;
+        if (digits.length() > 2 && digits.charAt(0) == '0') {
+            char prefix = Character.toLowerCase(digits.charAt(1));
+            if (prefix == 'x') radix = 16;
+            else if (prefix == 'b') radix = 2;
+            else if (prefix == 'o') radix = 8;
+            if (radix != 10) digits = digits.substring(2);
+        }
+        java.math.BigInteger value;
+        try {
+            value = new java.math.BigInteger(digits, radix);
+        } catch (NumberFormatException e) {
+            hasError = true;
+            errorMessages.add(ErrorFormatter.format(filename, left, right,
+                "Invalid integer literal: " + text));
+            return java.math.BigInteger.ZERO;
+        }
+        if (value.compareTo(MAX_UINT256) > 0) {
+            hasError = true;
+            errorMessages.add(ErrorFormatter.format(filename, left, right,
+                "Integer literal too large for uint (max 2**256 - 1): " + text));
+            return java.math.BigInteger.ZERO;
+        }
+        return value;
+    }
+
     public static void main(String args[]) {
         File inputFile = new File(args[0]);
         try {
@@ -1738,7 +1775,7 @@ trailer_expr ::=
 constant ::=
     //| labeledType:a {: RESULT = a; :}
     NUMBER:a {:
-        RESULT = new Num<Integer>(Integer.valueOf((String)a));
+        RESULT = new Num<java.math.BigInteger>(parser.integerLiteral((String)a, aleft, aright));
         RESULT.setLoc(new CodeLocation(aleft, aright, filename));
     :}
     | strings:a {:RESULT = a;:}
@@ -1771,14 +1808,14 @@ atom ::=
         RESULT.setLoc(new CodeLocation(aleft, aright, filename));
     :}
     ;
-/*strings ::=
-    STRING:a {:
+// A string literal used as a value, e.g. _name = "Uniswap V2";
+// (import "..." and revert "..." use STRING_LITERAL directly.)
+strings ::=
+    STRING_LITERAL:a {:
         RESULT = new Str((String)a);
         RESULT.setLoc(new CodeLocation(aleft, aright, filename));
-    :}*/
-    /*| strings:a STRING:b {:
-        RESULT = null; //TODO
-    :}*/
+    :}
+    ;
 
 trailer ::= 
 //    LPAR:a RPAR {:

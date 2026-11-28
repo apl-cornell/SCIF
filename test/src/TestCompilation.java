@@ -5,11 +5,24 @@ import java.io.File;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 public class TestCompilation {
     boolean m_debug = true;
+
+    /** String literals and revert messages are re-escaped for Solidity. */
+    @Test
+    void testSolidityStringLiteral() {
+        assertEquals("\"Uniswap V2\"", compile.Utils.solidityStringLiteral("Uniswap V2"));
+        assertEquals("\"say \\\"hi\\\"\"", compile.Utils.solidityStringLiteral("say \"hi\""));
+        assertEquals("\"a\\\\b\"", compile.Utils.solidityStringLiteral("a\\b"));
+        assertEquals("\"line\\n\"", compile.Utils.solidityStringLiteral("line\n"));
+        assertEquals("\"\\x01\"", compile.Utils.solidityStringLiteral("\u0001"));
+        assertEquals("unicode\"caf\u00e9\"", compile.Utils.solidityStringLiteral("caf\u00e9"));
+        assertEquals("\"\"", compile.Utils.solidityStringLiteral(""));
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -42,6 +55,9 @@ public class TestCompilation {
             "basic/DependentMap",
             "basic/EmptyContract",
             "basic/EmptyContract2",
+            "basic/IntegerLiterals",
+            "basic/BytesLength",
+            "basic/StringLiterals",
             "basic/ExceptionThrowAndCatch",
             "basic/EndroseIf",
             "ifcTypechecking/Wallet_lock_exception",

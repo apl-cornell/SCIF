@@ -97,6 +97,7 @@ public class TestParsing {
             "ResultShadow",
             "SenderShadow",
             "ClosureHoleInInvoke",
+            "IntegerLiteralTooLarge",
     })
     void testNegative(String contractName) throws Exception {
         String inputFilePath = "parsing/" + contractName + ".scif";

@@ -1,0 +1,23 @@
+// String literals can be used as values (before, they were only allowed in
+// import and revert). Escapes are decoded by the lexer and re-escaped in the
+// generated Solidity, so quotes and backslashes survive.
+contract StringLiterals {
+    string _name;
+
+    constructor() {
+        super();
+        _name = "Uniswap V2";
+    }
+
+    public string name() {
+        return _name;
+    }
+
+    public string escaped() {
+        return "say \"hi\" \\ done\n";
+    }
+
+    public void fail() {
+        revert "it's \"bad\"";
+    }
+}

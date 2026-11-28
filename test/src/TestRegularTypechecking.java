@@ -87,6 +87,8 @@ public class TestRegularTypechecking {
             "regularTypechecking/ClosureLabelNonPrincipal",
             "regularTypechecking/ClosureMeetPcEx",
             "regularTypechecking/ClosureTargetWrite",
+            "regularTypechecking/StringLength",
+            "regularTypechecking/BytesUnknownOperator",
 //            "regularTypechecking/Constructor4",
     })
     void testNegative(String contractName) {

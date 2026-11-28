@@ -18,7 +18,7 @@ public class Str extends Literal {
 
     @Override
     public compile.ast.Expression solidityCodeGen(List<Statement> result, CompileEnv code) {
-        return new compile.ast.Literal("\"" + value + "\"");
+        return new compile.ast.Literal(compile.Utils.solidityStringLiteral(value));
     }
 
     @Override

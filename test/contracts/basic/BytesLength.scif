@@ -1,0 +1,14 @@
+// bytes values support length(), like arrays. It compiles to Solidity's
+// `data.length`. Needed by Uniswap V2's swap, which makes the flash-swap
+// callback only when data.length > 0.
+contract BytesLength {
+    constructor() { super(); }
+
+    public uint len(bytes data) {
+        return data.length();
+    }
+
+    public bool nonEmpty(bytes data) {
+        return data.length() > 0;
+    }
+}

@@ -1,0 +1,8 @@
+// length() is the only method on bytes; anything else must be rejected.
+contract BytesUnknownOperator {
+    constructor() { super(); }
+
+    public void f(bytes data) {
+        data.push(1);
+    }
+}

@@ -17,7 +17,8 @@ public class Revert implements Statement {
     @Override
     public List<String> toSolCode(int indentLevel) {
         List<String> result = new ArrayList<>();
-        addLine(result, "revert(\"" + (msg != null ? msg.toSolCode() : "") +"\");", indentLevel);
+        // msg holds the raw message text; quote and escape it as a Solidity string.
+        addLine(result, "revert(" + compile.Utils.solidityStringLiteral(msg != null ? msg.toSolCode() : "") + ");", indentLevel);
         return result;
     }
 }

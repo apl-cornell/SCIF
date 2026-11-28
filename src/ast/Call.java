@@ -51,6 +51,12 @@ public class Call extends TrailerExpr {
     /** The invoked closure's declared type, kept for codegen. */
     private ClosureTypeSym closureSym = null;
 
+    /** Whether t is the built-in bytes type (whose only method is length()). */
+    private static boolean isBytesType(TypeSym t) {
+        return t instanceof BuiltinTypeSym
+                && t.getName().equals(Utils.BuiltinType2ID(BuiltInT.BYTES));
+    }
+
     public Call() {
         this.args = new ArrayList<>();
     }
@@ -160,6 +166,20 @@ public class Call extends TrailerExpr {
                 } else {
                     throw new SemanticException("type error: unknown array operator", this.location);
                 }
+            } else if (isBytesType(varSym.typeSym)) {
+                // b.length() on a bytes value: returns uint, like an array's length().
+                // (string has no length in Solidity, so it is deliberately not accepted.)
+                this.builtIn = true;
+                if (!funcName.equals("length")) {
+                    throw new SemanticException("type error: unknown bytes operator " + funcName
+                            + " (only length() is supported)", this.location);
+                }
+                if (!args.isEmpty()) {
+                    throw new SemanticException("length expects 0 arguments", this.location);
+                }
+                TypeSym rtnTypeSym = (TypeSym) env.getSym(BuiltInT.UINT);
+                env.addCons(now.genTypeConstraints(rtnTypeSym.toSHErrLocFmt(), Relation.EQ, env, location));
+                return now;
             } else if (varSym.typeSym instanceof ClosureTypeSym closureTypeSym) {
                 // c.invoke(args): args must match the still-unbound parameters; the call's type is the closure's return.
                 this.builtIn = true;
@@ -387,6 +407,19 @@ public class Call extends TrailerExpr {
                 }
             } 
             
+            if (isBytesType(var.typeSym)) {
+                // case 1a': a is a bytes value and the call is a.length() (the only bytes
+                // operator; see genTypeConstraints). Same flows as an array's length():
+                // the result has the label of the bytes variable.
+                Utils.contextFlow(env, psi.getNormalPath().c, endContext, location);
+                ifNamePc = Utils.getLabelNamePc(scopeContext.getSHErrLocName());
+                if (!tail_position) {
+                    env.checkFlow(psi.getNormalPath().c.lambda, beginContext.lambda, location,
+                            Utils.ERROR_MESSAGE_LOCK_IN_NONLAST_OPERATION);
+                }
+                return new ExpOutcome(var.ifl.toSHErrLocFmt(), psi);
+            }
+
             if (var.typeSym instanceof ClosureTypeSym cs) {
                 // case 1b: a is a closure value; a.invoke(args) (terminating branch)
 

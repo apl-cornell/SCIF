@@ -1,0 +1,21 @@
+// Integer literals of every form the lexer accepts, up to the largest uint.
+// Before integer literals were parsed as BigInteger, anything above 2**31 - 1,
+// any hex literal and any literal with underscores crashed the parser.
+contract IntegerLiterals {
+    uint _x;
+
+    constructor() { super(); }
+
+    public void set() {
+        _x = 2147483647;    // 2**31 - 1: the old limit
+        _x = 2147483648;    // 2**31
+        _x = 4294967296;    // 2**32 (Uniswap V2's timestamp modulus)
+        _x = 1000000000000000000;   // 10**18 (one token with 18 decimals)
+        _x = 1_000_000;     // underscores
+        _x = 0xff;          // hex
+        _x = 0XFF;          // hex, upper case
+        _x = 0b101;         // binary
+        _x = 0o17;          // octal
+        _x = 115792089237316195423570985008687907853269984665640564039457584007913129639935; // 2**256 - 1
+    }
+}

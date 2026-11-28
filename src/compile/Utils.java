@@ -174,6 +174,35 @@ public class Utils {
         return "pragma solidity >=" + version + ";";
     }
 
+    /**
+     * A Solidity string literal (quotes included) whose value is s. The lexer has already
+     * decoded SCIF escapes, so quotes, backslashes and control characters are escaped
+     * again here. Solidity only allows printable ASCII in a plain literal, so text with
+     * other characters is emitted as a unicode"..." literal.
+     */
+    public static String solidityStringLiteral(String s) {
+        StringBuilder b = new StringBuilder();
+        boolean nonAscii = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"': b.append("\\\""); break;
+                case '\\': b.append("\\\\"); break;
+                case '\n': b.append("\\n"); break;
+                case '\r': b.append("\\r"); break;
+                case '\t': b.append("\\t"); break;
+                default:
+                    if (c < 0x20 || c == 0x7f) {
+                        b.append(String.format("\\x%02x", (int) c));
+                    } else {
+                        if (c > 0x7f) nonAscii = true;
+                        b.append(c);
+                    }
+            }
+        }
+        return (nonAscii ? "unicode\"" : "\"") + b + "\"";
+    }
+
     public static String codeImport(String contractName) {
         return "import \"./" + contractName + ".sol\";";
     }

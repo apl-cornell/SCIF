@@ -1,0 +1,9 @@
+// length() is supported on bytes but not on string: Solidity strings have no
+// .length, so accepting it would generate invalid Solidity.
+contract StringLength {
+    constructor() { super(); }
+
+    public uint len(string s) {
+        return s.length();
+    }
+}
