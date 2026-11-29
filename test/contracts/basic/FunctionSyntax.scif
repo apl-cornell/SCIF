@@ -1,0 +1,50 @@
+// Solidity-style method declarations:
+//   function name{labels}(params) [visibility...] [returns (type{label})] [throws (E)] { ... }
+// `external` means public and `internal` means protected. Leaving out `returns`
+// means void. The older form (`public uint f(...)`) still works and builds the
+// same method; both forms are used below.
+interface IFunctionSyntax {
+    function get() external returns (uint);
+    function set(uint v) external;
+}
+
+contract FunctionSyntax implements IFunctionSyntax {
+    uint _x;
+
+    exception TooBig(uint v);
+
+    constructor() { super(); }
+
+    function get() external returns (uint) {
+        return _x;
+    }
+
+    function set(uint v) external {
+        _x = endorse(v, sender -> this);
+    }
+
+    // Method labels go right after the name, as in the older form.
+    function trusted{this}(uint v) public returns (uint{this}) {
+        return v;
+    }
+
+    function helper(uint a, uint b) internal returns (uint) {
+        return a + b;
+    }
+
+    function check(uint v) private returns (bool) throws (TooBig) {
+        if (v > 100) {
+            throw TooBig(v);
+        }
+        return true;
+    }
+
+    function total() public returns (uint) {
+        return helper(_x, 1);
+    }
+
+    // The older form, unchanged.
+    public uint oldStyle() {
+        return _x;
+    }
+}

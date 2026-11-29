@@ -1,0 +1,7 @@
+// `function`, `returns`, `external` and `internal` are keywords, so they can't be
+// used as names.
+contract ReservedFunctionKeyword {
+    uint returns;
+
+    constructor() { super(); }
+}

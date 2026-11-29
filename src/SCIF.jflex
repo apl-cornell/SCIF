@@ -109,6 +109,11 @@ import static parser.sym.*;
         addKeyword("protected", Integer.valueOf(sym.PROTECTED));
         addKeyword("private", Integer.valueOf(sym.PRIVATE));
         addKeyword("native", Integer.valueOf(sym.NATIVE));
+        // Solidity-style method declarations
+        addKeyword("function", Integer.valueOf(sym.FUNCTION));
+        addKeyword("returns", Integer.valueOf(sym.RETURNS));
+        addKeyword("external", Integer.valueOf(sym.EXTERNAL));
+        addKeyword("internal", Integer.valueOf(sym.INTERNAL));
         addKeyword("this", Integer.valueOf(sym.THIS));
         addKeyword("sender", Integer.valueOf(sym.SENDER));
         addKeyword("any", Integer.valueOf(sym.ANY));

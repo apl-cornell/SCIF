@@ -205,6 +205,8 @@ terminal NEW, STRUCT, UNCHECKED, TRANSIENT;
 terminal EVENT, EMIT;
 terminal VAR;
 terminal PUBLIC, PAYABLE, PROTECTED, PRIVATE, NATIVE;
+// Solidity-style method declarations: function f(...) external returns (...)
+terminal FUNCTION, RETURNS, EXTERNAL, INTERNAL;
 terminal THIS, SENDER, ANY, RESULT_KW, VALUE, NOW;
 
 nonterminal List<SourceFile> sourceCode;
@@ -270,6 +272,8 @@ nonterminal Call arglist;
 nonterminal LabeledType labeledType, maybeLabeledType;
 nonterminal ast.ClosureType closureType;
 nonterminal List<LabeledType> throwsOpt;
+nonterminal List<String> decoratorsOpt;
+nonterminal LabeledType returnsOpt;
 nonterminal List<Arg> closureParams;
 nonterminal Arg closureParam;
 nonterminal Expression closureArg;
@@ -838,11 +842,36 @@ r_funcSig ::=
     | decorators:d maybeLabeledType:c NAME:funcName tFuncLabels:funclabels parameters:b throwsOpt:t {:
         CodeLocation location = new CodeLocation(cleft, cright, filename);
         RESULT = new FunctionSig((String) funcName, funclabels, b, d, c, t, false, location);
+    :}
+    // Solidity-style: function f{labels}(params) public returns (uint{this}) throws (E)
+    // Builds the same FunctionSig as the form above; visibility follows the parameters,
+    // and leaving out `returns` means void.
+    | FUNCTION:f NAME:funcName tFuncLabels:funclabels parameters:b decoratorsOpt:d returnsOpt:c throwsOpt:t {:
+        CodeLocation location = new CodeLocation(fleft, fright, filename);
+        if (c == null) {
+            Type voidType = new Type(Utils.BuiltinType2ID(typecheck.BuiltInT.VOID));
+            voidType.setLoc(location);
+            c = new LabeledType(voidType, null);
+            c.setLoc(location);
+        }
+        RESULT = new FunctionSig((String) funcName, funclabels, b, d, c, t, false, location);
     :};
 
+decoratorsOpt ::=
+    decorators:d {: RESULT = d; :}
+    | {: RESULT = null; :}
+    ;
+
+returnsOpt ::=
+    RETURNS LPAR maybeLabeledType:c RPAR {: RESULT = c; :}
+    | {: RESULT = null; :}
+    ;
+
 decorator ::= PUBLIC:x {: RESULT = "public"; :}
+    | EXTERNAL:x {: RESULT = "public"; :}        // Solidity's name for public
     | PAYABLE:x {: RESULT = "payable"; :}
     | PROTECTED:x {: RESULT = "protected"; :}
+    | INTERNAL:x {: RESULT = "protected"; :}     // Solidity's name for protected
     | PRIVATE:x {: RESULT = "private"; :}
     | NATIVE:x {: RESULT = "native"; :}
     | CLOSURABLE:x {: RESULT = "closurable"; :}

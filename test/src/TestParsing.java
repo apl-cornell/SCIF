@@ -74,6 +74,7 @@ public class TestParsing {
             "parsing/ClosureMultiHole",
             "parsing/ClosureAllBound",
             "parsing/ClosureNoOuterLabel",
+            "basic/FunctionSyntax",
     })
     void testPositive(String contractName) throws Exception {
         String inputFilePath = contractName + ".scif";
@@ -98,6 +99,8 @@ public class TestParsing {
             "SenderShadow",
             "ClosureHoleInInvoke",
             "IntegerLiteralTooLarge",
+            "FunctionReturnsWithoutParens",
+            "ReservedFunctionKeyword",
     })
     void testNegative(String contractName) throws Exception {
         String inputFilePath = "parsing/" + contractName + ".scif";

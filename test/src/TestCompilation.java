@@ -24,17 +24,19 @@ public class TestCompilation {
         assertEquals("\"\"", compile.Utils.solidityStringLiteral(""));
     }
 
-    /** A dependent map indexed by `this` must index by address(this) in Solidity. */
-    @Test
-    void testMapIndexThisEmitsAddress() throws Exception {
-        URL input = ClassLoader.getSystemResource("basic/MapIndexThis.scif");
-        assertNotNull(input, "basic/MapIndexThis.scif must be on the test classpath");
+    /** Type-check a test contract and return the Solidity it compiles to. */
+    private String compileToSolidity(String contractName) throws Exception {
+        String inputFilePath = contractName + ".scif";
+        URL input = ClassLoader.getSystemResource(inputFilePath);
+        assertNotNull(input, inputFilePath + " must be on the test classpath");
         List<File> files = new ArrayList<>();
         files.add(new File(input.getFile()));
         List<SourceFile> roots = Preprocessor.preprocess(files);
-        assertNotNull(roots);
-        assertTrue(TypeChecker.regularTypecheck(roots, m_debug));
-        assertTrue(TypeChecker.ifcTypecheck(roots, m_debug));
+        assertNotNull(roots, contractName);
+        assertTrue(TypeChecker.regularTypecheck(roots, m_debug),
+                "expected " + contractName + " to regular-typecheck");
+        assertTrue(TypeChecker.ifcTypecheck(roots, m_debug),
+                "expected " + contractName + " to IFC-typecheck");
         List<SourceFile> fileRoots = new ArrayList<>();
         for (SourceFile r : roots) {
             if (r.getSourceFilePath().equals(input.getPath())) {
@@ -44,7 +46,25 @@ public class TestCompilation {
         File outputFile = File.createTempFile("tmp", "sol");
         outputFile.deleteOnExit();
         SolCompiler.compile(fileRoots, outputFile);
-        String sol = java.nio.file.Files.readString(outputFile.toPath());
+        return java.nio.file.Files.readString(outputFile.toPath());
+    }
+
+    /**
+     * The Solidity-style declarations (function f(...) public returns (...)) build the
+     * same methods as the older form: both versions of the contract compile identically.
+     */
+    @Test
+    void testFunctionSyntaxMatchesOldForm() throws Exception {
+        String newForm = compileToSolidity("basic/FunctionSyntax");
+        String oldForm = compileToSolidity("basic/FunctionSyntax_OldForm")
+                .replace("FunctionSyntax_OldForm", "FunctionSyntax");
+        assertEquals(oldForm, newForm);
+    }
+
+    /** A dependent map indexed by `this` must index by address(this) in Solidity. */
+    @Test
+    void testMapIndexThisEmitsAddress() throws Exception {
+        String sol = compileToSolidity("basic/MapIndexThis");
         assertTrue(sol.contains("_balanceOf[address(this)]"),
                 "expected _balanceOf[address(this)] in the generated Solidity");
         assertFalse(sol.contains("_balanceOf[this]"),
@@ -86,6 +106,8 @@ public class TestCompilation {
             "basic/BytesLength",
             "basic/StringLiterals",
             "basic/MapIndexThis",
+            "basic/FunctionSyntax",
+            "basic/FunctionSyntax_OldForm",
             "basic/ExceptionThrowAndCatch",
             "basic/EndroseIf",
             "ifcTypechecking/Wallet_lock_exception",

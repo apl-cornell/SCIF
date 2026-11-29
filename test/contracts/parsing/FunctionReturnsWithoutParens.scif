@@ -1,0 +1,8 @@
+// As in Solidity, the return types after `returns` must be in parentheses.
+contract FunctionReturnsWithoutParens {
+    constructor() { super(); }
+
+    function get() public returns uint {
+        return 1;
+    }
+}

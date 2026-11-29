@@ -1,0 +1,46 @@
+// The same contract as FunctionSyntax.scif, written entirely in the older
+// declaration form. TestCompilation checks that both compile to identical
+// Solidity (apart from the contract and interface names).
+interface IFunctionSyntax_OldForm {
+    public uint get();
+    public void set(uint v);
+}
+
+contract FunctionSyntax_OldForm implements IFunctionSyntax_OldForm {
+    uint _x;
+
+    exception TooBig(uint v);
+
+    constructor() { super(); }
+
+    public uint get() {
+        return _x;
+    }
+
+    public void set(uint v) {
+        _x = endorse(v, sender -> this);
+    }
+
+    public uint{this} trusted{this}(uint v) {
+        return v;
+    }
+
+    protected uint helper(uint a, uint b) {
+        return a + b;
+    }
+
+    private bool check(uint v) throws (TooBig) {
+        if (v > 100) {
+            throw TooBig(v);
+        }
+        return true;
+    }
+
+    public uint total() {
+        return helper(_x, 1);
+    }
+
+    public uint oldStyle() {
+        return _x;
+    }
+}
