@@ -1,15 +1,13 @@
 import "./interfaces/IUniswapV2ERC20.scif";
 
 contract UniswapV2ERC20 implements IUniswapV2ERC20{
-    string _name; //TODO = 'Uniswap V2'
-    string _symbol;//TODO = 'UNI-V2'
+    string _name;
+    string _symbol;
     uint _decimals;
     uint _totalSupply;
     map(address owner, uint{owner}) _balanceOf;
     map(address owner, map(address, uint{owner}){owner})  _allowance;
 
-    bytes DOMAIN_SEPARATOR;
-    bytes PERMIT_TYPEHASH; // TODO =  0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9
     map(address, uint) nonces;
 
     event Approval(address  owner, address  spender, uint _value);
@@ -17,7 +15,9 @@ contract UniswapV2ERC20 implements IUniswapV2ERC20{
 
     constructor(){
         super();
+        _name = "Uniswap V2";
         _decimals = 18;
+        _symbol =  "UNI-V2";
         //MOST OF THIS IS SETTING UP PERMIT
     }
 
@@ -67,10 +67,5 @@ contract UniswapV2ERC20 implements IUniswapV2ERC20{
         //}
         _transfer(from, to, _value);
         return true;
-    }
-
-    public void permit(){
-        //MAYBE TODO
-        return;
     }
 }

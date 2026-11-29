@@ -30,8 +30,6 @@ interface IUniswapV2Pair {
     public bytes PERMIT_TYPEHASH();
     public uint nonces(address owner);
 
-    public void permit(address owner, address spender, uint _value, uint deadline, uint v, bytes r, bytes s);
-
     public uint MINIMUM_LIQUIDITY();
     public address factory();
     public address token0();
