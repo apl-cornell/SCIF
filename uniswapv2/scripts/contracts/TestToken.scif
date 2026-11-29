@@ -1,0 +1,70 @@
+import "../../interfaces/IERC20.scif";
+
+// A plain ERC-20 for local testing: the deployer receives the whole supply.
+//
+// It implements IERC20 exactly as the pair sees tokens. SCIF compiles public
+// methods under names hashed from their *labelled* signatures, so a token is only
+// callable by the pair if its labels match IERC20's (UniswapV2ERC20's labels
+// differ, so the pair cannot call it). `implements IERC20` makes the compiler
+// check that the signatures, and therefore the hashed names, match.
+contract TestToken implements IERC20 {
+    string _name;
+    string _symbol;
+    uint _totalSupply;
+    map(address, uint) _balances;
+    map(address, map(address, uint)) _allowances;
+
+    event Approval(address owner, address spender, uint _value);
+    event Transfer(address from, address to, uint _value);
+
+    constructor(uint initialSupply) {
+        super();
+        _name = "Test Token";
+        _symbol = "TEST";
+        // The deployer chooses the initial supply, so trusting it is the point.
+        uint supply = endorse(initialSupply, sender -> this);
+        _totalSupply = supply;
+        _balances[sender] = supply;
+        emit Transfer(address(0), sender, supply);
+    }
+
+    public string name() { return _name; }
+    public string symbol() { return _symbol; }
+    public uint decimals() { return 18; }
+    public uint totalSupply() { return _totalSupply; }
+    public uint balanceOf(address owner) { return _balances[owner]; }
+    public uint allowance(address owner, address spender) { return _allowances[owner][spender]; }
+
+    public bool approve(address spender, uint _value) {
+        // The caller sets their own allowance.
+        _allowances[sender][spender] = endorse(_value, sender -> this);
+        emit Approval(sender, spender, _value);
+        return true;
+    }
+
+    public bool transfer(address{any} to, uint _value) {
+        // A holder may move up to their own balance.
+        endorse(_value, sender -> this) when (_balances[sender] >= _value) {
+            _balances[sender] = _balances[sender] - _value;
+            _balances[to] = _balances[to] + _value;
+            emit Transfer(sender, to, _value);
+        } else {
+            revert "TestToken: INSUFFICIENT_BALANCE";
+        }
+        return true;
+    }
+
+    public bool transferFrom(address from, address to, uint _value) {
+        // A spender may move up to what `from` approved, and `from` must have it.
+        endorse([from, to, _value], sender -> this)
+            when (_allowances[from][sender] >= _value && _balances[from] >= _value) {
+            _allowances[from][sender] = _allowances[from][sender] - _value;
+            _balances[from] = _balances[from] - _value;
+            _balances[to] = _balances[to] + _value;
+            emit Transfer(from, to, _value);
+        } else {
+            revert "TestToken: INSUFFICIENT_ALLOWANCE_OR_BALANCE";
+        }
+        return true;
+    }
+}
