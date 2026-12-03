@@ -289,8 +289,9 @@ contract UniswapV2Pair extends UniswapV2ERC20{
             uint balance1= b2.balanceOf(address(this));
             _safeTransfer(_token0, to, balance0- reserve0);
             _safeTransfer(_token1, to, balance1 - reserve1);
-            
         }
+            
+        
     }
 
     public void sync(){
