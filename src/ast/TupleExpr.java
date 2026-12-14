@@ -7,6 +7,7 @@ import java.util.List;
 import typecheck.ExpOutcome;
 import typecheck.NTCEnv;
 import typecheck.ScopeContext;
+import typecheck.TypeSym;
 import typecheck.VisitEnv;
 import typecheck.exceptions.SemanticException;
 
@@ -38,7 +39,12 @@ public class TupleExpr extends Expression {
     }
 
     @Override
-    public ExpOutcome genIFConstraints(VisitEnv env, boolean tail_position) throws SemanticException {
+    protected ExpOutcome genFlowConstraints(VisitEnv env, boolean tail_position) throws SemanticException {
+        throw notAValue();
+    }
+
+    @Override
+    protected TypeSym staticType(VisitEnv env) throws SemanticException {
         throw notAValue();
     }
 

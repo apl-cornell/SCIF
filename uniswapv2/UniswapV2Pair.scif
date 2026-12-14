@@ -5,7 +5,7 @@ import "./interfaces/IUniswapV2Factory.scif";
 import "./interfaces/IUniswapV2Callee.scif";
 
 contract UniswapV2Pair extends UniswapV2ERC20{
-    assume factory => this;
+    assume {factory => this;}
 
     uint MINIMUM_LIQUIDITY;
     bytes SELECTOR;

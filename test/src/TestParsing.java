@@ -101,6 +101,7 @@ public class TestParsing {
             "IntegerLiteralTooLarge",
             "FunctionReturnsWithoutParens",
             "ReservedFunctionKeyword",
+            "ImportMissing_W01",
     })
     void testNegative(String contractName) throws Exception {
         String inputFilePath = "parsing/" + contractName + ".scif";
