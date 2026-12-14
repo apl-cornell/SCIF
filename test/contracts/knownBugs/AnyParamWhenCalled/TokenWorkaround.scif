@@ -1,0 +1,20 @@
+// The workaround: the same Token, but the public parameter is unlabeled (so it
+// defaults to {sender}) and {any} moves to a private helper. The guarantee is the
+// same: a {sender} value flows into the {any} parameter of the helper.
+contract TokenWorkaround {
+    map(address, uint) _balances;
+
+    constructor() { super(); }
+
+    public void transfer(address to, uint amount) {
+        _transfer(to, amount);
+    }
+
+    // Private parameters default to {this}, so both are labeled explicitly here.
+    private void _transfer(address{any} to, uint{any} amount) {
+    }
+
+    public uint totalSupply() {
+        return 1000;
+    }
+}

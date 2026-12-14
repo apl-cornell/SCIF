@@ -1,0 +1,15 @@
+
+contract Token {
+    map(address, uint) _balances;
+
+    constructor() { super(); }
+
+
+    public void transfer(address{any} to, uint amount) {
+        // (body left empty: the bug is in the signature, not the body)
+    }
+
+    public uint totalSupply() {
+        return 1000;
+    }
+}

@@ -274,6 +274,8 @@ nonterminal ast.ClosureType closureType;
 nonterminal List<LabeledType> throwsOpt;
 nonterminal List<String> decoratorsOpt;
 nonterminal LabeledType returnsOpt;
+nonterminal List<LabeledType> returnTypeList;
+nonterminal List<Expression> returnValueList;
 nonterminal List<Arg> closureParams;
 nonterminal Arg closureParam;
 nonterminal Expression closureArg;
@@ -514,7 +516,7 @@ trust_setting ::=
 //            RESULT = trustSetting;
 //    :}
 //    |
-    ASSUME:x LEFT_BRACE trust_decs: trust_list RIGHT_BRACE {:
+    ASSUME:x  trust_decs: trust_list  SEMI {:
             TrustSetting trustSetting = new TrustSetting(trust_list);
             RESULT = trustSetting;
     :}
@@ -542,7 +544,7 @@ trust_decs ::=
         list.add(x);
         RESULT = list;
     :}
-    | trust_decs:list trust_dec:a {:
+    | trust_decs:list COMMA trust_dec:a {:
         list.add(a);
         RESULT = list;
     :};
@@ -864,7 +866,27 @@ decoratorsOpt ::=
 
 returnsOpt ::=
     RETURNS LPAR maybeLabeledType:c RPAR {: RESULT = c; :}
+    // Several return values: returns (uint{this}, address{sender}). The tuple as a whole
+    // gets the method's default return label; each component may have its own.
+    | RETURNS:r LPAR maybeLabeledType:c COMMA returnTypeList:rest RPAR {:
+        rest.add(0, c);
+        TupleType tuple = new TupleType(rest);
+        tuple.setLoc(new CodeLocation(rleft, rright, filename));
+        RESULT = new LabeledType(tuple, null);
+        RESULT.setLoc(new CodeLocation(rleft, rright, filename));
+    :}
     | {: RESULT = null; :}
+    ;
+
+returnTypeList ::=
+    maybeLabeledType:c {:
+        RESULT = new ArrayList<>();
+        RESULT.add(c);
+    :}
+    | returnTypeList:list COMMA maybeLabeledType:c {:
+        list.add(c);
+        RESULT = list;
+    :}
     ;
 
 decorator ::= PUBLIC:x {: RESULT = "public"; :}
@@ -1480,7 +1502,26 @@ return_stmt ::= RETURN:a SEMI {:
     | RETURN:x expr:a SEMI {:
         RESULT = new Return(a);
         RESULT.setLoc(new CodeLocation(xleft, xright, filename));
+    :}
+    // Several values: return (a, b, ...);
+    | RETURN:x LPAR:p expr:a COMMA returnValueList:rest RPAR SEMI {:
+        rest.add(0, a);
+        TupleExpr tuple = new TupleExpr(rest);
+        tuple.setLoc(new CodeLocation(pleft, pright, filename));
+        RESULT = new Return(tuple);
+        RESULT.setLoc(new CodeLocation(xleft, xright, filename));
     :};
+
+returnValueList ::=
+    expr:a {:
+        RESULT = new ArrayList<>();
+        RESULT.add(a);
+    :}
+    | returnValueList:list COMMA expr:a {:
+        list.add(a);
+        RESULT = list;
+    :}
+    ;
 assert_stmt ::= ASSERT:x expr:a COMMA expr:b SEMI {:
         RESULT = new Assert(a, b);
         RESULT.setLoc(new CodeLocation(xleft, xright, filename));

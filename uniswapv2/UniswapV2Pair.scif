@@ -5,9 +5,13 @@ import "./interfaces/IUniswapV2Factory.scif";
 import "./interfaces/IUniswapV2Callee.scif";
 
 contract UniswapV2Pair extends UniswapV2ERC20{
+    assume factory => this;
+
     uint MINIMUM_LIQUIDITY;
     bytes SELECTOR;
 
+
+    
     address factory;
     address token0;
     address token1;
@@ -53,14 +57,9 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         }
     }
 
-    public void initialize(address _token0, address _token1){
-       endorse([_token0, _token1], sender->this) when ( sender == factory){
-            token0 = _token0;
-            token1 = _token1;
-        } else{
-          revert "UniswapV2: FORBIDDEN";
-        }
-
+    public void initialize{factory}(address _token0, address _token1){
+        token0 = _token0;
+        token1 = _token1;
     }
 
     private void _update(uint balance0, uint balance1, uint _reserve0, uint _reserve1){
@@ -101,6 +100,9 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         return z;
     }
 
+    function getReserves() external returns (uint, uint, uint){
+        return (reserve0, reserve1, blockTimestampLast);
+    }
     // If the protocol fee is on, mint LP tokens to feeTo worth 1/6 of the
     // growth in sqrt(k) since the last liquidity event.
     private bool _mintFee(uint _reserve0, uint _reserve1) {

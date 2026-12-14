@@ -36,13 +36,13 @@ interface IUniswapV2Pair {
     public address token1();
     //function getReserves() exis  returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast);
 
-    //public uint, uint, uint getReserves();
+    function getReserves() external returns (uint, uint, uint);
     public uint price0CumulativeLast();
     public uint price1CumulativeLast();
     public uint kLast();
 
     public uint mint(address to);
-    //public uint, uint burn(address to);
+    function burn(address to) external returns(uint, uint);
     public void swap(uint amount0Out, uint amount1Out, address{any} to, bytes data );
     public void skim(address to);
     public void sync();

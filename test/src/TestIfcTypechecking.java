@@ -101,6 +101,7 @@ public class TestIfcTypechecking {
             "ifcTypechecking/ClosureBindArgLow_W01",
             "ifcTypechecking/ClosureBindBoundDependent_W01",
             "ifcTypechecking/ClosureLockOverclaim_W01",
+            "ifcTypechecking/MultiReturnLabel_W01",
             // "examples/ERC20",
     })
     void testNegative(String contractName) throws Exception {

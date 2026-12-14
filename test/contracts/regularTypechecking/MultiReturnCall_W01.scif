@@ -1,0 +1,13 @@
+// Calling a method that returns several values needs unpacking ((a, b) = f();),
+// which SCIF does not support yet, so using the call as a value is rejected.
+contract MultiReturnCall_W01 {
+    constructor() { super(); }
+
+    function pair() public returns (uint, uint) {
+        return (1, 2);
+    }
+
+    function g() public returns (uint) {
+        return pair();
+    }
+}

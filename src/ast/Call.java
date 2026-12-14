@@ -263,6 +263,11 @@ public class Call extends TrailerExpr {
             String typeName = paraInfo.toSHErrLocFmt();
             env.addCons(argContext.genTypeConstraints(typeName, Relation.GEQ, env, arg.location));
         }
+        if (funcSym.returnType instanceof TupleTypeSym) {
+            // Using several returned values needs unpacking: (a, b) = f();
+            throw new SemanticException(funcSym.funcName + "() returns several values; calling it "
+                    + "from SCIF needs unpacking, which is not supported yet", location);
+        }
         String rtnTypeName = funcSym.returnType.toSHErrLocFmt();
         env.addCons(now.genTypeConstraints(rtnTypeName, Relation.EQ, env, location));
 

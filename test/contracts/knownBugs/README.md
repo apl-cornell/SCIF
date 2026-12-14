@@ -75,6 +75,7 @@ Found while translating Uniswap V2 (`uniswapv2/`).
 |---|---|---|
 | `ComparisonTypeConflict.scif` | rejected | Comparing addresses (`x > y`) and comparing uints (`a > b`) anywhere in the same program fails with "Variable has the wrong type". The checker seems to give all comparison operators one shared operand type. Workaround: `uint(x) > uint(y)`. |
 | `ComparisonTypeConflict_Control.scif` | compiles (correct) | The address comparison alone, plus the workaround. |
+| `AnyParamWhenCalled/` (run `run.sh`) | rejected | A public method with an `{any}`-labeled parameter compiles on its own, but is rejected ("Argument to must be no more trusted than caller's integrity") once another contract imports and calls that contract, even a different method. Only public-parameter signatures are affected; `{any}` returns and private parameters are fine. Workaround (`TokenWorkaround.scif`): leave the public parameter unlabeled and put `{any}` on a private helper. |
 
 ### 6. Bugs that aren't in a `.scif` file
 

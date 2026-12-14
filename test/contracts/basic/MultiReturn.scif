@@ -1,0 +1,35 @@
+// Methods that return several values: returns (T1{l1}, T2{l2}, ...) and
+// return (a, b, ...);. Each returned value is checked against its own label.
+// This is the shape of Uniswap V2's getReserves() and burn().
+interface IMultiReturn {
+    function getReserves() external returns (uint, uint, uint);
+}
+
+contract MultiReturn implements IMultiReturn {
+    uint _reserve0;
+    uint _reserve1;
+    uint _blockTimestampLast;
+    map(address owner, uint{owner}) _balances;
+
+    constructor() { super(); }
+
+    // Three values, each with the method's default return label.
+    function getReserves() external returns (uint, uint, uint) {
+        return (_reserve0, _reserve1, _blockTimestampLast);
+    }
+
+    // Different labels per value: the owner's balance is trusted by the owner.
+    function balanceAndTotal(final address owner) public returns (uint{owner}, uint) {
+        return (_balances[owner], _reserve0 + _reserve1);
+    }
+
+    // Expressions, mixed types, and a private multi-value method.
+    function stats(uint x) private returns (uint, bool, address) {
+        return (x * 2, x > 10, sender);
+    }
+
+    // Single-value methods are unchanged.
+    function total() public returns (uint) {
+        return _reserve0 + _reserve1;
+    }
+}

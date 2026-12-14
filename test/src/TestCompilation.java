@@ -61,6 +61,18 @@ public class TestCompilation {
         assertEquals(oldForm, newForm);
     }
 
+    /** Several return values compile to a Solidity tuple return. */
+    @Test
+    void testMultiReturnEmitsTuple() throws Exception {
+        String sol = compileToSolidity("basic/MultiReturn");
+        assertTrue(sol.contains("returns (uint256, uint256, uint256)"),
+                "expected getReserves to declare three uint256 return values");
+        assertTrue(sol.contains("return (_reserve0, _reserve1, _blockTimestampLast);"),
+                "expected getReserves to return all three values");
+        assertTrue(sol.contains("returns (uint256, bool, address)"),
+                "expected mixed return types to be kept in order");
+    }
+
     /** A dependent map indexed by `this` must index by address(this) in Solidity. */
     @Test
     void testMapIndexThisEmitsAddress() throws Exception {
@@ -108,6 +120,7 @@ public class TestCompilation {
             "basic/MapIndexThis",
             "basic/FunctionSyntax",
             "basic/FunctionSyntax_OldForm",
+            "basic/MultiReturn",
             "basic/ExceptionThrowAndCatch",
             "basic/EndroseIf",
             "ifcTypechecking/Wallet_lock_exception",

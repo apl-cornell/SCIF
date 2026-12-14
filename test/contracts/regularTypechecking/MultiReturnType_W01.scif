@@ -1,0 +1,9 @@
+// Each returned value must have its declared type: the second value is a uint,
+// but the method declares a bool.
+contract MultiReturnType_W01 {
+    constructor() { super(); }
+
+    function f() public returns (uint, bool) {
+        return (1, 2);
+    }
+}

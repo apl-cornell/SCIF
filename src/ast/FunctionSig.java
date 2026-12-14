@@ -91,6 +91,10 @@ public class FunctionSig extends TopLayerNode {
                         funcLabels.begin_pc);
             }
         }
+        // Multiple return values: components without a label get the return label.
+        if (rtn.type() instanceof TupleType tuple) {
+            tuple.setToDefault(rtn.label());
+        }
         for (LabeledType exception : exceptionList) {
             exception.setToDefault(rtn.label());
         }
@@ -210,6 +214,12 @@ public class FunctionSig extends TopLayerNode {
             }
             exceptions.put(t1, null);
         }
+        // Not supported yet: methods that may throw pass their return value through an
+        // encoding that holds a single value.
+        if (returnsTuple() && !exceptionList.isEmpty()) {
+            throw new SemanticException("a method that returns several values cannot "
+                    + "throw exceptions (not supported yet)", location);
+        }
         funcSym = new FuncSym(name,
                 isPublic,
                 isBuiltin,
@@ -222,7 +232,7 @@ public class FunctionSig extends TopLayerNode {
                 env.newLabel(rtn.label()),
                 exceptions,
                 parent, sender, location);
-        if (!returnVoid()) {
+        if (hasResultVar()) {
             addBuiltInResult(env.curSymTab(), now);
         }
         try {
@@ -268,7 +278,7 @@ public class FunctionSig extends TopLayerNode {
                         contractSym.newLabel(funcLabels.gamma_label),
                         argsInfo, contractSym.toTypeSym(rtn.type(), scopeContext), ifl, exceptions,
                         contractSym.defContext(), sender, location);
-        if (!returnVoid()) {
+        if (hasResultVar()) {
             addBuiltInResult(contractSym.symTab, scopeContext);
         }
         try {
@@ -522,6 +532,12 @@ public class FunctionSig extends TopLayerNode {
         sb.append(separator);
         sb.append(rtn.type().name);
         sb.append(rtn.label());
+        // Each returned value's label is part of the signature, as an argument's is.
+        if (rtn.type() instanceof TupleType tuple) {
+            for (LabeledType c : tuple.components()) {
+                sb.append(c.label());
+            }
+        }
         return sb.toString();
     }
 
@@ -531,6 +547,19 @@ public class FunctionSig extends TopLayerNode {
 
     public boolean returnVoid() {
         return rtn.type().isVoid();
+    }
+
+    /** Whether the method returns several values: returns (T1, T2, ...). */
+    public boolean returnsTuple() {
+        return rtn.type() instanceof TupleType;
+    }
+
+    /**
+     * Whether the method has the built-in `result` variable. Methods returning several
+     * values have none: they return with `return (a, b, ...);`.
+     */
+    public boolean hasResultVar() {
+        return !returnVoid() && !returnsTuple();
     }
 
     public void changeName(String genSuperName) {

@@ -45,8 +45,9 @@ contract UniswapV2Factory implements IUniswapV2Factory {
             }
             // V2 deploys with CREATE2 so pair addresses are predictable; SCIF has no CREATE2,
             // so we use `new` (addresses are then only discoverable through getPair/allPairs).
-            UniswapV2Pair p = new UniswapV2Pair();
+            UniswapV2Pair{this} p = new UniswapV2Pair();
             p.initialize(token0, token1);
+        
             pair = address(p);
             _getPair[token0][token1] = pair;
             _getPair[token1][token0] = pair; // populate mapping in the reverse direction
@@ -59,6 +60,7 @@ contract UniswapV2Factory implements IUniswapV2Factory {
             revert "UniswapV2: PAIR_EXISTS";
         }
         return pair;
+        
     }
 
     // Parameters are named new... so they can't shadow the feeTo()/feeToSetter() getters.

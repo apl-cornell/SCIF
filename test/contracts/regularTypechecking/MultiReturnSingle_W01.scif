@@ -1,0 +1,8 @@
+// A method that returns several values must return all of them, not one.
+contract MultiReturnSingle_W01 {
+    constructor() { super(); }
+
+    function f() public returns (uint, uint) {
+        return 1;
+    }
+}

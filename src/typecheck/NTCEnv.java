@@ -102,6 +102,17 @@ public class NTCEnv {
             return s;
         }
 
+        // A method returning several values: one symbol per component type and label.
+        if (astType instanceof ast.TupleType tuple) {
+            java.util.List<TypeSym> types = new java.util.ArrayList<>();
+            java.util.List<Label> labels = new java.util.ArrayList<>();
+            for (ast.LabeledType c : tuple.components()) {
+                types.add(toTypeSym(c.type(), defContext));
+                labels.add(c.label() == null ? null : newLabel(c.label()));
+            }
+            return new TupleTypeSym(types, labels, defContext);
+        }
+
         if (astType instanceof ast.ClosureType closure) {
             ast.FuncLabels fl = closure.funcLabels;
             ScopeContext closureScope = new ScopeContext(closure, defContext);

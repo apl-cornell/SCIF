@@ -101,7 +101,18 @@ public class InterfaceSym extends TypeSym {
             assert s instanceof StructTypeSym;
             return (TypeSym) s;
         }
-        
+
+        // A method returning several values: one symbol per component type and label.
+        if (astType instanceof ast.TupleType tuple) {
+            List<TypeSym> types = new ArrayList<>();
+            List<Label> labels = new ArrayList<>();
+            for (ast.LabeledType c : tuple.components()) {
+                types.add(toTypeSym(c.type(), defContext));
+                labels.add(c.label() == null ? null : newLabel(c.label()));
+            }
+            return new TupleTypeSym(types, labels, defContext);
+        }
+
         if (astType instanceof ast.ClosureType closure) {
             ast.FuncLabels fl = closure.funcLabels;
             ScopeContext closureScope = new ScopeContext(closure, defContext);

@@ -136,6 +136,11 @@ public class TestRegularTypechecking {
             "regularTypechecking/ThrowUndeclared_W01",
             "regularTypechecking/SubscriptNonCollection_W01",
             "regularTypechecking/LabelNonPrincipalVar_W01",
+            "regularTypechecking/MultiReturnArity_W01",
+            "regularTypechecking/MultiReturnType_W01",
+            "regularTypechecking/MultiReturnSingle_W01",
+            "regularTypechecking/MultiReturnCall_W01",
+            "regularTypechecking/MultiReturnThrows_W01",
     })
     void testReportedError(String contractName) throws Exception {
         URL input = ClassLoader.getSystemResource(contractName + ".scif");

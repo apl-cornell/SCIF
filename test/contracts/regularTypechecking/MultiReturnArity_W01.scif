@@ -1,0 +1,8 @@
+// A method declared to return two values must return exactly two.
+contract MultiReturnArity_W01 {
+    constructor() { super(); }
+
+    function f() public returns (uint, uint) {
+        return (1, 2, 3);
+    }
+}

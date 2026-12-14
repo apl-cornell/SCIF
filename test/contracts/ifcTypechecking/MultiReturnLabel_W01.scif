@@ -1,0 +1,11 @@
+// Each returned value is checked against its own label: the second value is the
+// caller's argument ({sender}), but the method promises a {this}-trusted value.
+contract MultiReturnLabel_W01 {
+    uint _x;
+
+    constructor() { super(); }
+
+    function f(uint v) public returns (uint{this}, uint{this}) {
+        return (_x, v);
+    }
+}

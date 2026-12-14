@@ -1,0 +1,13 @@
+import "./Token.scif";
+
+// The caller. It only calls Token.totalSupply(), never transfer(). Compiling it
+// still fails, inside Token.scif, at transfer's {any} parameter.
+contract Wallet {
+    Token _token;
+
+    constructor() { super(); }
+
+    public uint supply() {
+        return _token.totalSupply();
+    }
+}

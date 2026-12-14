@@ -1,0 +1,13 @@
+// Not supported yet: a method that returns several values cannot also throw.
+contract MultiReturnThrows_W01 {
+    exception Bad();
+
+    constructor() { super(); }
+
+    function f(uint x) public returns (uint, uint) throws (Bad) {
+        if (x == 0) {
+            throw Bad();
+        }
+        return (x, x);
+    }
+}

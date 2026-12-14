@@ -28,26 +28,30 @@ contract UniswapV2ERC20 implements IUniswapV2ERC20{
     public uint balanceOf{owner}(final address owner){return _balanceOf[owner];}
     public uint allowance{owner}(final address owner, final address spender){return _allowance[owner][spender];}
 
-    protected void _mint(final address{any} to, uint _value) {   // _value defaults to {this}
+    protected void _mint(final address to, uint _value) {   // _value defaults to {this}
         _totalSupply = _totalSupply + _value;
         _balanceOf[to] = _balanceOf[to] + _value;                // {this} flows to {to}
         emit Transfer(address(0), to, _value);
     }
 
-    protected void _burn(final address{any} from, uint _value){
+    protected void _burn(final address from, uint _value){
         _balanceOf[from] = _balanceOf[from] - _value;
         _totalSupply = _totalSupply - _value;
         emit Transfer(from, address(0),_value);
 
     }
-    private void _approve{sender-> owner; this}(final address {sender} owner, final address{sender} spender, uint{sender} _value){
+    private void _approve{sender-> owner; this}(final address {sender} owner, final address {sender} spender, uint _value){
         _allowance[owner][spender] = endorse(_value, owner ->spender);
         emit Approval(owner, spender, _value);
     }
-    private void _transfer(final address{sender} from, final address{any} to, uint{sender} _value){
-        _balanceOf[from] = endorse(_balanceOf[from]- _value, sender -> from);
-        _balanceOf[to] = endorse(_balanceOf[to] + _value, from -> to);
+    private void _transfer(final address{from} from, final address{from} to, uint{from} _value){
+        _balanceOf[from] =_balanceOf[from]- _value;
+        _balanceOf[to] = endorse(_balanceOf[to] + _value, from ->to); //No when clause because values automatically revert on over/underflow. 
         emit Transfer(from, to, _value);
+    }
+    public bool transfer(final address to, uint _value){
+        _transfer(sender, to, _value);
+        return true; 
     }
 
     public bool approve(final address spender, uint _value){
@@ -56,16 +60,15 @@ contract UniswapV2ERC20 implements IUniswapV2ERC20{
     }
     // No {any} on public parameters: SCIF rejects them once another contract calls into
     // this one (compiler bug). The private helpers take {any}, so the guarantee is the same.
-    public bool transfer(final address to, uint _value){
-        _transfer(sender, to, _value);
-        return true; 
-    }
+    
 
     public bool transferFrom(final address from, final address to, uint _value){
-        //if (_allowance[from][sender]!= uint(-1)){ //No work
-        _allowance[from][sender] = endorse(_allowance[from][sender] - _value, sender->from);
-        //}
-        _transfer(from, to, _value);
+        endorse([from, _value, to], sender -> from) when (_allowance[from][sender] >= _value) {
+            _allowance[from][sender] = _allowance[from][sender] - _value;
+            _transfer(from, to, _value); 
+        } else {
+            revert "UniswapV2: INSUFFICIENT_ALLOWANCE";
+        }
         return true;
     }
 }

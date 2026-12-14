@@ -1,0 +1,12 @@
+import "./TokenWorkaround.scif";
+
+// Same caller as Wallet.scif, using the workaround token. Compiles.
+contract WalletWorkaround {
+    TokenWorkaround _token;
+
+    constructor() { super(); }
+
+    public uint supply() {
+        return _token.totalSupply();
+    }
+}

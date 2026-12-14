@@ -70,7 +70,7 @@ public class FunctionDef extends FunctionSig {
         // add built-in vars
         addBuiltInVars(env.curSymTab(), now);
 
-        if (!returnVoid()) addBuiltInResult(env.curSymTab(), now);
+        if (hasResultVar()) addBuiltInResult(env.curSymTab(), now);
 
         for (Arg arg : this.args.args()) {
             arg.genTypeConstraints(env, now);
@@ -112,7 +112,7 @@ public class FunctionDef extends FunctionSig {
         env.incScopeLayer();
         env.enterNewMethod(getName());
         addBuiltInVars(env.curSymTab, scopeContext);
-        if (!returnVoid()) {
+        if (hasResultVar()) {
             addBuiltInResult(env.curSymTab, scopeContext);
         }
         VarSym sender = env.getVar(Utils.LABEL_SENDER);
