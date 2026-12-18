@@ -1,25 +1,34 @@
 package compile;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.ListIterator;
+import java.util.Map;
+import java.util.Stack;
+import java.util.stream.Collectors;
+
+import ast.Arguments;
+import ast.BinaryOperator;
+import ast.CompareOperator;
+import ast.ComplexIfLabel;
+import ast.FuncLabels;
+import ast.FunctionDef;
+import ast.IfLabel;
+import ast.IfOperator;
+import ast.PrimitiveIfLabel;
+import ast.Statement;
+import ast.TrustSetting;
+import ast.Type;
 import static compile.Utils.decodeCall;
 import static compile.Utils.encodeCall;
-
-import ast.*;
 import compile.ast.Argument;
 import compile.ast.BinaryExpression;
 import compile.ast.Function;
 import compile.ast.IfStatement;
 import compile.ast.SingleVar;
 import compile.ast.VarDec;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-
-import java.util.ListIterator;
-import java.util.Map;
-import java.util.Stack;
-import java.util.stream.Collectors;
-
 import typecheck.EventTypeSym;
 import typecheck.ExceptionTypeSym;
 import typecheck.Utils;
@@ -660,7 +669,7 @@ public class CompileEnv {
             String addr_1 = labelTable.containsKey(name_1) ? labelTable.get(name_1) : ((PrimitiveIfLabel) l_1).value().id;
             String addr_2 = labelTable.containsKey(name_2) ? labelTable.get(name_2) : ((PrimitiveIfLabel) l_2).value().id;
 
-            return new BinaryExpression("||", ifUnlocked(addr_2), ifTrust(addr_2, addr_1));
+            return new BinaryExpression("||", ifUnlocked(addr_1), ifTrust(addr_2, addr_1));
             // return "(" + ifLocked(addr_1) + " && !" + ifTrust(addr_2, addr_1) + ")";// + name;
         } else if (l_1 instanceof ComplexIfLabel
                 && ((ComplexIfLabel) l_1).getOp() == IfOperator.JOIN) {
