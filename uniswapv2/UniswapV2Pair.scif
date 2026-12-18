@@ -5,14 +5,15 @@ import "./interfaces/IUniswapV2Factory.scif";
 import "./interfaces/IUniswapV2Callee.scif";
 
 contract UniswapV2Pair extends UniswapV2ERC20{
-    assume {factory => this;}
+
+    //Factory created this with the tokens. This is a BAD assumption, but there is not a good workaround here. 
+    assume {factory => this;, token0 => this;, token1 => this;} 
 
     uint MINIMUM_LIQUIDITY;
-    bytes SELECTOR;
 
+    final address factory;
 
     
-    address factory;
     address token0;
     address token1;
 
@@ -27,16 +28,18 @@ contract UniswapV2Pair extends UniswapV2ERC20{
     // uint unlocked; NOTE we don't need this because of SCIF
 
 
-    event Mint(address  _sender, uint amount0, uint amount1);
-    event Burn(address  _sender, uint amount0, uint amount1, address  to);
+    event Mint( address {_sender} _sender, uint {_sender}amount0, uint{_sender} amount1);
+    event Burn(address {_sender} _sender, uint  {_sender} amount0, uint  {_sender}amount1, address {_sender}  to);
     event Swap(
-        address  _sender,
-        uint amount0In,
-        uint amount1In,
-        uint amount0Out,
-        uint amount1Out,
-        address  to
-    );
+         address {_sender} _sender,
+        uint {_sender} amount0In,
+        uint {_sender} amount1In,
+        uint {_sender} amount0Out,
+        uint {_sender} amount1Out,
+         address {_sender} to
+    );// TODO Check if this is a merited trust. 
+
+
     event Sync(uint reserve0, uint reserve1);
 
     constructor(){
@@ -44,23 +47,20 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         factory = sender;
         MINIMUM_LIQUIDITY = 1000;
     }
-    /*
-    function getReserves() public returns (uint _reserve0, uint _reserve1, uin _blockTimestampLast){
-        return reserve0, reserve1, blockTimestampLast;
-    }
-    */
-
-    private void _safeTransfer(address token, address{any} to, uint _value) {
-        IERC20 t = IERC20(token);          // treat the address as an IERC20 (no source needed)
-        if (!t.transfer(to, _value)) {     // typed call; a revert inside the token propagates
-            revert "UniswapV2: TRANSFER_FAILED";
-        }
-    }
 
     public void initialize{factory}(address _token0, address _token1){
         token0 = _token0;
         token1 = _token1;
     }
+
+    function getReserves() external returns (uint, uint, uint){
+        return (reserve0, reserve1, blockTimestampLast);
+    }
+
+    private void _safeTransfer(IERC20 t, address{sender} to, uint _value) {
+        if (!t.transfer(to, _value)) { revert "UniswapV2: TRANSFER_FAILED"; }
+    }
+    
 
     private void _update(uint balance0, uint balance1, uint _reserve0, uint _reserve1){
         uint blockTimestamp = (now % (1<<32));
@@ -100,9 +100,7 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         return z;
     }
 
-    function getReserves() external returns (uint, uint, uint){
-        return (reserve0, reserve1, blockTimestampLast);
-    }
+    
     // If the protocol fee is on, mint LP tokens to feeTo worth 1/6 of the
     // growth in sqrt(k) since the last liquidity event.
     private bool _mintFee(uint _reserve0, uint _reserve1) {
@@ -149,9 +147,12 @@ contract UniswapV2Pair extends UniswapV2ERC20{
             address _token0 = token0;                                // gas savings
             address _token1 = token1;    
             IERC20 b1 = IERC20(_token0);
-            uint balance0 = b1.balanceOf(address(this));
             IERC20 b2 = IERC20(_token1);
+
+
+            uint balance0 = b1.balanceOf(address(this));
             uint balance1 = b2.balanceOf(address(this));
+
             uint amount0 = balance0 - _reserve0;   // tokens deposited since the last update
             uint amount1 = balance1 - _reserve1;
 
@@ -167,7 +168,7 @@ contract UniswapV2Pair extends UniswapV2ERC20{
             if (liquidity == 0) {
                 revert "UniswapV2: INSUFFICIENT_LIQUIDITY_MINTED";
             }
-            _mint(to, liquidity);
+            _mint(endorse(to, sender -> this), liquidity);  
 
             _update(balance0, balance1, _reserve0, _reserve1);
             if (feeOn) {
@@ -182,21 +183,25 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         uint amount0;
         uint amount1; 
         lock(this){
-            uint _reserve0 = reserve0;   // gas savings: read storage once into locals
-            uint _reserve1 = reserve1;// TODO normally should use getReserves!
-
-            address _token0 = token0;                                // gas savings
-            address _token1 = token1;        
-            //Balances
-            IERC20 b1 = IERC20(token0);
-            uint balance0 = b1.balanceOf(address(this));
-            IERC20 b2 = IERC20(token1);
-            uint balance1 = b2.balanceOf(address(this));
-            //Liquidity
+            uint _reserve0 = reserve0; 
+            uint _reserve1 = reserve1;
             uint liquidity = _balanceOf[this];
 
+            address _token0 = token0;                        
+            address _token1 = token1;      
+
+
+            //Balances
+            IERC20 b1 = IERC20(token0);
+            IERC20 b2 = IERC20(token1);
+
+            //Start making untrusted calls
+
             bool feeOn = _mintFee(_reserve0, _reserve1);
-            uint totalSupply_ = _totalSupply;
+            uint totalSupply_ = _totalSupply;  
+            uint balance0 = b1.balanceOf(address(this));
+            uint balance1 = b2.balanceOf(address(this));
+            
 
             amount0 = (liquidity * balance0)/totalSupply_;
             amount1 = (liquidity * balance1)/totalSupply_;
@@ -205,8 +210,8 @@ contract UniswapV2Pair extends UniswapV2ERC20{
                 revert "UniswapV2: INSUFFICIENT_LIQUIDITY_BURNED";
             }
             _burn(address(this), liquidity);
-            _safeTransfer(_token0, to, amount0);
-            _safeTransfer(_token1, to, amount1);
+            _safeTransfer(b1, to, amount0);
+            _safeTransfer(b2, to, amount1);
 
             balance0 = b1.balanceOf(address(this));
             balance1 = b2.balanceOf(address(this));
@@ -219,30 +224,34 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         }
     }
     
-    // `to` has no {any} label: see the note on UniswapV2ERC20.transfer (compiler bug).
     public void swap(uint amount0Out, uint amount1Out, address to, bytes data){
         lock(this){
             uint _reserve0 = reserve0;
             uint _reserve1 = reserve1;
-
             uint balance0;
             uint balance1;
+
             // Each of V2's require()s becomes an endorse-when: the check is what
             // justifies trusting the caller-chosen values in the code that follows.
-            endorse([amount0Out, amount1Out], sender -> this) when (amount0Out > 0 || amount1Out > 0) {
-                endorse([amount0Out, amount1Out], sender -> this) when (amount0Out < _reserve0 && amount1Out < _reserve1) {
+            endorse([amount0Out, amount1Out], sender -> this) when ((amount0Out > 0 || amount1Out > 0)) { //Revert if invalid amount. 
+                endorse([amount0Out, amount1Out], sender -> this) when (amount0Out < _reserve0 && amount1Out < _reserve1) { //Revert if not enoug reserves.
                     if(true){   //TODO Create standard ways of lowering scopes.
                         address _token0 = token0;
                         address _token1 = token1;
 
                         endorse(to, sender -> this) when (to != _token0 && to != _token1) {
-                            if (amount0Out > 0) { _safeTransfer(_token0, to, amount0Out); } // optimistically transfer tokens
-                            if (amount1Out > 0) { _safeTransfer(_token1, to, amount1Out); } // optimistically transfer tokens
-
-                            //TODO need to implement the length of bytes! Flash swaps are unimplemented until then.
-                            // V2: if (data.length > 0) IUniswapV2Callee(to).uniswapV2Call(msg.sender, amount0Out, amount1Out, data);
+                            
+                            if (data.length() > 0) { revert "UniswapV2: FLASH_SWAPS_UNSUPPORTED"; } //Control flow problem!
+                             /*if (data.length() > 0){ 
+                                IUniswapV2Callee callee = IUniswapV2Callee(to);
+                                callee.uniswapV2Call(sender, amount0Out, amount1Out, data);
+     
+                                }
+                                */
                             IERC20 t0 = IERC20(_token0);
                             IERC20 t1 = IERC20(_token1);
+                            if (amount0Out > 0) { _safeTransfer(t0, to, amount0Out); } // optimistically transfer tokens
+                            if (amount1Out > 0) { _safeTransfer(t1, to, amount1Out); } // optimistically transfer tokens
                             balance0 = t0.balanceOf(address(this));
                             balance1 = t1.balanceOf(address(this));
                         } else {
@@ -284,13 +293,12 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         lock(this){
             address _token0 = token0; // gas savings
             address _token1 = token1; // gas savings]
-            
             IERC20 b1 = IERC20(token0);
-            uint balance0 = b1.balanceOf(address(this));
             IERC20 b2 = IERC20(token1);
+            uint balance0 = b1.balanceOf(address(this));
             uint balance1= b2.balanceOf(address(this));
-            _safeTransfer(_token0, to, balance0- reserve0);
-            _safeTransfer(_token1, to, balance1 - reserve1);
+            _safeTransfer(b1, to, balance0- reserve0);
+            _safeTransfer(b2, to, balance1 - reserve1);
         }
             
         
@@ -299,13 +307,11 @@ contract UniswapV2Pair extends UniswapV2ERC20{
     public void sync(){
         lock(this){
             IERC20 b1 = IERC20(token0);
-            uint balance0 = b1.balanceOf(address(this));
             IERC20 b2 = IERC20(token1);
-            uint balance1= b2.balanceOf(address(this));
-
+            uint balance0 = b1.balanceOf(address(this));
+            uint balance1 = b2.balanceOf(address(this));
             _update(balance0, balance1, reserve0, reserve1);
         }
     }
-
 
 }

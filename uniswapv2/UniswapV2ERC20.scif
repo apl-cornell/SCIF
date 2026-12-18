@@ -1,69 +1,100 @@
 import "./interfaces/IUniswapV2ERC20.scif";
 
 contract UniswapV2ERC20 implements IUniswapV2ERC20{
-    string _name;
-    string _symbol;
-    uint _decimals;
+    //Token Metadata
+    final string _name;
+    final string _symbol;
+    final uint _decimals;
+
+    //Internal Details
     uint _totalSupply;
-    map(address owner, uint{owner}) _balanceOf;
-    map(address owner, map(address, uint{owner}){owner})  _allowance;
+    map(address owner, uint{this}) _balanceOf;
+    map(address owner, map(address, uint{owner}){owner})  _allowance; 
+    /*Decided to leave allowance at lower trust level. 
+     We need to ensure that the balances are accurate, but how much a sender says they are willing to give to another address can be 
+     freely modifiable by the sender themself (and nobody else), considering that the contract ensures the balance is honest. 
+    */
 
-    map(address, uint) nonces;
-
-    event Approval(address  owner, address  spender, uint _value);
-    event Transfer(address  from, address  to, uint _value);
+    //Emitted events are as trusted as the sender, not the token itself.
+    event Approval( address {owner}  owner,  address {owner} spender,  uint{owner}  _value); //Approvals as trusted as the approver.
+    event Transfer( address {from} from,  address{from}  to,  uint{from} _value); //Transfers as trusted as thesnder. 
 
     constructor(){
         super();
         _name = "Uniswap V2";
         _decimals = 18;
         _symbol =  "UNI-V2";
-        //MOST OF THIS IS SETTING UP PERMIT
     }
 
+
+    //Getters. No modifications allowed. 
     public string name(){return _name;}
     public string symbol(){return _symbol;}
     public uint decimals(){return _decimals;}
     public uint totalSupply(){return _totalSupply;}
-    public uint balanceOf{owner}(final address owner){return _balanceOf[owner];}
-    public uint allowance{owner}(final address owner, final address spender){return _allowance[owner][spender];}
+    public uint balanceOf( address owner){
+        return _balanceOf[owner];
+        }
+    public uint allowance{owner}( address owner,  address spender){return _allowance[owner][spender];}
 
-    protected void _mint(final address to, uint _value) {   // _value defaults to {this}
+
+    //Create new tokens and give them to the to address. Protected means we need to guarantee everything is trusted by THIS.
+    protected void _mint( address to, uint _value) {   // _value defaults to {this}
         _totalSupply = _totalSupply + _value;
-        _balanceOf[to] = _balanceOf[to] + _value;                // {this} flows to {to}
+        _balanceOf[to] = _balanceOf[to] + _value;                
         emit Transfer(address(0), to, _value);
     }
 
-    protected void _burn(final address from, uint _value){
+    protected void _burn(address from, uint _value){
         _balanceOf[from] = _balanceOf[from] - _value;
         _totalSupply = _totalSupply - _value;
         emit Transfer(from, address(0),_value);
 
     }
-    private void _approve{sender-> owner; this}(final address {sender} owner, final address {sender} spender, uint _value){
-        _allowance[owner][spender] = endorse(_value, owner ->spender);
+
+    /**
+    Approval Loop:
+
+    Let modifications of allowances operate on a lower trust. Everyone can change their own allowances. 
+     */
+    public bool approve{sender}(address spender, uint _value){
+        _approve(sender, spender, _value); //Sender is the OWNER ==> All of this is trusted by the owner)
+        return true; 
+    }
+
+    private void _approve{owner}( address {owner} owner,  address {owner} spender, uint{owner} _value){ //All given to us by the owner.
+        _allowance[owner][spender] = _value;
         emit Approval(owner, spender, _value);
     }
-    private void _transfer(final address{from} from, final address{from} to, uint{from} _value){
+
+    public bool transfer( address to, uint _value){
+        /**
+        Unconditional Endorse:
+        Sender is always accurate (address is "this" trust level"), and they can spend as much money as they have. 
+        Reverts automatically on overflow/underflow, so no illegal transfers. If the sender is correct, and they have the money
+        we should generally trust the transfer.
+         */
+        endorse([ to, _value], sender->this) when(true){
+
+            _transfer(sender, to, _value); //Sender gave us the address. Same trust level!
+        }
+        return true; 
+    }
+
+    private void _transfer( address from,  address to, uint _value){
         _balanceOf[from] =_balanceOf[from]- _value;
-        _balanceOf[to] = endorse(_balanceOf[to] + _value, from ->to); //No when clause because values automatically revert on over/underflow. 
+        _balanceOf[to] = _balanceOf[to] +_value; 
         emit Transfer(from, to, _value);
     }
-    public bool transfer(final address to, uint _value){
-        _transfer(sender, to, _value);
-        return true; 
-    }
 
-    public bool approve(final address spender, uint _value){
-        _approve(sender, spender, _value);
-        return true; 
-    }
-    // No {any} on public parameters: SCIF rejects them once another contract calls into
-    // this one (compiler bug). The private helpers take {any}, so the guarantee is the same.
-    
-
-    public bool transferFrom(final address from, final address to, uint _value){
-        endorse([from, _value, to], sender -> from) when (_allowance[from][sender] >= _value) {
+    public bool transferFrom( address from,  address to, uint _value){
+        /**
+        Conditional Endorsement: 
+        If from has previously given the sender the allowance to move their money, then we can trust that this address is acting for
+        from in this case. If they ask for more money than from has, or goes beyond the allotted allowance we revert on underflow, so 
+        this should be safe. 
+         */
+        endorse([from, _value, to], sender -> this) when (_allowance[from][sender] >= _value) { //Legitimate Check!
             _allowance[from][sender] = _allowance[from][sender] - _value;
             _transfer(from, to, _value); 
         } else {

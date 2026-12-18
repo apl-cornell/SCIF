@@ -1,17 +1,18 @@
 interface IUniswapV2ERC20{
-    event Approval(address owner, address spender, uint _value);
-    event Transfer(address from, address to, uint _value);
+    event Approval( address {owner}  owner,  address {owner} spender,  uint{owner}  _value);
+    event Transfer( address {from} from,  address{from}  to,  uint{from} _value);
+
 
     public string name();
     public string symbol();
     public uint decimals();
     public uint totalSupply();
-    public uint balanceOf{owner}(final address owner);
-    public uint allowance{owner}(final address owner, final address spender);
+    public uint balanceOf( address owner);
+    public uint allowance{owner}( address owner,  address spender);
 
-    public bool approve(final address spender, uint _value);
-    public bool transfer(final address to, uint _value);
-    public bool transferFrom(final address from, final address to, uint _value);
+    public bool approve{sender}( address spender, uint _value);
+    public bool transfer( address to, uint _value);
+    public bool transferFrom( address from,  address to, uint _value);
 
     //public bytes DOMAIN_SEPARATOR();
     //public bytes PERMIT_TYPEHASH();

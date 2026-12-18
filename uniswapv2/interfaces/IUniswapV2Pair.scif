@@ -3,17 +3,16 @@ interface IUniswapV2Pair {
     event Transfer(address from, address to, uint _value);
 
 
-    event Mint(address _sender, uint amount0, uint amount1);
-    event Burn (address _sender, uint amount0, uint amount1, address to);
+    event Mint( address {_sender} _sender, uint {_sender}amount0, uint{_sender} amount1);
+    event Burn(address {_sender} _sender, uint  {_sender} amount0, uint  {_sender}amount1, address {_sender}  to);
     event Swap(
-        address _sender, 
-        uint amount0In,
-        uint amount1In,
-        uint amount0Out,
-        uint amount1Out, 
-        address to
+         address {_sender} _sender,
+        uint {_sender} amount0In,
+        uint {_sender} amount1In,
+        uint {_sender} amount0Out,
+        uint {_sender} amount1Out,
+         address {_sender} to
     );
-
     event Sync(uint reserve0, uint reserve1);
     public string name();
     public string symbol();
@@ -25,10 +24,6 @@ interface IUniswapV2Pair {
     public bool approve(address spender, uint _value);
     public bool transfer(address{any} to, uint _value);
     public bool transferFrom(address from, address to, uint _value);
-
-    public bytes DOMAIN_SEPARATOR();
-    public bytes PERMIT_TYPEHASH();
-    public uint nonces(address owner);
 
     public uint MINIMUM_LIQUIDITY();
     public address factory();
