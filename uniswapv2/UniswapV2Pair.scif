@@ -7,7 +7,7 @@ import "./interfaces/IUniswapV2Callee.scif";
 contract UniswapV2Pair extends UniswapV2ERC20{
 
     //Factory created this with the tokens. This is a BAD assumption, but there is not a good workaround here. 
-    assume {factory => this;, token0 => this;, token1 => this;} 
+    assume {factory => this;} 
 
     uint MINIMUM_LIQUIDITY;
 
@@ -31,12 +31,12 @@ contract UniswapV2Pair extends UniswapV2ERC20{
     event Mint( address {_sender} _sender, uint {_sender}amount0, uint{_sender} amount1);
     event Burn(address {_sender} _sender, uint  {_sender} amount0, uint  {_sender}amount1, address {_sender}  to);
     event Swap(
-         address {_sender} _sender,
+        address {_sender} _sender,
         uint {_sender} amount0In,
         uint {_sender} amount1In,
         uint {_sender} amount0Out,
         uint {_sender} amount1Out,
-         address {_sender} to
+        address {_sender} to
     );// TODO Check if this is a merited trust. 
 
 
@@ -137,17 +137,16 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         return y;
     }
 
-    // `to` has no {any} label: see the note on UniswapV2ERC20.transfer (compiler bug).
     public uint mint(address to){
         uint liquidity = 0;
         lock(this){
-            uint _reserve0 = reserve0;   // gas savings: read storage once into locals
-            uint _reserve1 = reserve1;// TODO normally should use getReserves!
+            uint _reserve0 = reserve0; 
+            uint _reserve1 = reserve1;
 
             address _token0 = token0;                                // gas savings
             address _token1 = token1;    
-            IERC20 b1 = IERC20(_token0);
-            IERC20 b2 = IERC20(_token1);
+            IERC20 b1 = endorse(IERC20(_token0), any -> this); //We adopt V2's level of trust. The pair is only as strong as its tokens.
+            IERC20 b2 = endorse(IERC20(_token1), any -> this);
 
 
             uint balance0 = b1.balanceOf(address(this));
@@ -168,7 +167,7 @@ contract UniswapV2Pair extends UniswapV2ERC20{
             if (liquidity == 0) {
                 revert "UniswapV2: INSUFFICIENT_LIQUIDITY_MINTED";
             }
-            _mint(endorse(to, sender -> this), liquidity);  
+            _mint(endorse(to, sender -> this), liquidity);   //The caller picks only the recipient, and no choice of recipient can create value: liquidity is computed from the pair's own state.
 
             _update(balance0, balance1, _reserve0, _reserve1);
             if (feeOn) {
@@ -192,8 +191,8 @@ contract UniswapV2Pair extends UniswapV2ERC20{
 
 
             //Balances
-            IERC20 b1 = IERC20(token0);
-            IERC20 b2 = IERC20(token1);
+            IERC20 b1 = endorse(IERC20(token0), any -> this);
+            IERC20 b2 = endorse(IERC20(token1), any -> this);
 
             //Start making untrusted calls
 
@@ -239,17 +238,16 @@ contract UniswapV2Pair extends UniswapV2ERC20{
                         address _token0 = token0;
                         address _token1 = token1;
 
-                        endorse(to, sender -> this) when (to != _token0 && to != _token1) {
-                            
+                        endorse([to, data], sender -> this) when (to != _token0 && to != _token1) {
+
                             if (data.length() > 0) { revert "UniswapV2: FLASH_SWAPS_UNSUPPORTED"; } //Control flow problem!
-                             /*if (data.length() > 0){ 
+                            /*if (data.length() > 0){
                                 IUniswapV2Callee callee = IUniswapV2Callee(to);
                                 callee.uniswapV2Call(sender, amount0Out, amount1Out, data);
-     
-                                }
-                                */
-                            IERC20 t0 = IERC20(_token0);
-                            IERC20 t1 = IERC20(_token1);
+                            }
+                            */
+                            IERC20 t0 = endorse(IERC20(_token0), any -> this);
+                            IERC20 t1 = endorse(IERC20(_token1), any -> this);
                             if (amount0Out > 0) { _safeTransfer(t0, to, amount0Out); } // optimistically transfer tokens
                             if (amount1Out > 0) { _safeTransfer(t1, to, amount1Out); } // optimistically transfer tokens
                             balance0 = t0.balanceOf(address(this));
@@ -293,21 +291,19 @@ contract UniswapV2Pair extends UniswapV2ERC20{
         lock(this){
             address _token0 = token0; // gas savings
             address _token1 = token1; // gas savings]
-            IERC20 b1 = IERC20(token0);
-            IERC20 b2 = IERC20(token1);
+            IERC20 b1 = endorse(IERC20(token0), any -> this);
+            IERC20 b2 = endorse(IERC20(token1), any -> this);
             uint balance0 = b1.balanceOf(address(this));
             uint balance1= b2.balanceOf(address(this));
             _safeTransfer(b1, to, balance0- reserve0);
             _safeTransfer(b2, to, balance1 - reserve1);
         }
-            
-        
     }
 
     public void sync(){
         lock(this){
-            IERC20 b1 = IERC20(token0);
-            IERC20 b2 = IERC20(token1);
+            IERC20 b1 = endorse(IERC20(token0), any -> this);
+            IERC20 b2 = endorse(IERC20(token1), any -> this);
             uint balance0 = b1.balanceOf(address(this));
             uint balance1 = b2.balanceOf(address(this));
             _update(balance0, balance1, reserve0, reserve1);
