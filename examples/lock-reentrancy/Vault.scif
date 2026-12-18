@@ -1,0 +1,32 @@
+import "./IToken.scif";
+
+// A vault for one token. Users deposit by transferring the token to the vault
+// (the token notifies the vault, ERC-777 style) and take everything back with
+// withdrawAll. withdrawAll pays out *before* zeroing the balance, the classic
+// reentrancy shape, and guards that with lock(this).
+contract Vault {
+    assume { token => this; }       // the vault trusts its own token
+    final address token;
+    map(address, uint) balances;
+
+    constructor(address _token) {
+        super();
+        token = endorse(_token, sender -> this);
+    }
+
+    // Called by the token after a transfer to the vault.
+    public void tokensReceived(address from, uint amount) {
+        endorse([from, amount], sender -> this) when (sender == token) {
+            balances[from] += amount;
+        }
+    }
+
+    public void withdrawAll() {
+        lock(this) {                          // no one may re-enter the vault until this block ends
+            uint amount = balances[sender];
+            IToken{this} t = IToken(token);
+            t.transfer(sender, amount);       // pays out first...
+            balances[sender] = 0;             // ...then zeroes the balance
+        }
+    }
+}

@@ -37,17 +37,21 @@ contract TestToken implements IERC20 {
 
     public bool approve(address spender, uint _value) {
         // The caller sets their own allowance.
-        _allowances[sender][spender] = endorse(_value, sender -> this);
-        emit Approval(sender, spender, _value);
+        address approved = endorse(spender, sender -> this);
+        uint amount = endorse(_value, sender -> this);
+        _allowances[sender][approved] = amount;
+        emit Approval(sender, approved, amount);
         return true;
     }
 
     public bool transfer(address{any} to, uint _value) {
+        // The recipient may be anyone; a test token takes the caller's word for it.
+        address recipient = endorse(to, any -> this);
         // A holder may move up to their own balance.
         endorse(_value, sender -> this) when (_balances[sender] >= _value) {
             _balances[sender] = _balances[sender] - _value;
-            _balances[to] = _balances[to] + _value;
-            emit Transfer(sender, to, _value);
+            _balances[recipient] = _balances[recipient] + _value;
+            emit Transfer(sender, recipient, _value);
         } else {
             revert "TestToken: INSUFFICIENT_BALANCE";
         }

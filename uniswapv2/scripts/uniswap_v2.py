@@ -140,7 +140,12 @@ class ScifContract:
         except ContractLogicError as e:
             raise Reverted(f"{self.name}.{method} reverted: {e.message or e}") from None
         tx = fn.transact({"from": sender})
-        return self.chain.w3.eth.wait_for_transaction_receipt(tx)
+        receipt = self.chain.w3.eth.wait_for_transaction_receipt(tx)
+        # The dry run can pass and the mined transaction still fail (e.g. when the
+        # next block's timestamp differs), so check the outcome too.
+        if receipt.status != 1:
+            raise Reverted(f"{self.name}.{method} reverted when mined (tx {tx.hex()})")
+        return receipt
 
     def storage(self, label: str) -> int:
         """Read a uint/address state variable directly from storage, by its name."""
@@ -188,7 +193,7 @@ class Pool:
 
     @classmethod
     def create(cls, chain: Chain, token_a: ScifContract, token_b: ScifContract, factory=None) -> "Pool":
-        factory = factory or chain.deploy("TestFactory")
+        factory = factory or chain.deploy("UniswapV2Factory", chain.deployer)   # the deployer sets the fee
         receipt = factory.send("createPair", token_a.address, token_b.address)
         pair_address = factory.contract.events.PairCreated().process_receipt(receipt)[0]["args"]["pair"]
         pair = chain.at("UniswapV2Pair", pair_address)
@@ -211,7 +216,10 @@ class Pool:
         )
 
     def lp_balance(self, who=None) -> int:
-        return self.pair.call("balanceOf", who or self.chain.deployer)
+        # The port's balanceOf{owner} only answers a caller that acts for `owner`,
+        # so ask as `who` (a read-only call can claim any sender).
+        who = who or self.chain.deployer
+        return self.pair.call("balanceOf", who, sender=who)
 
     # --- operations (each one is what UniswapV2Router02 does for a user)
 

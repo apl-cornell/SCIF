@@ -1,0 +1,3 @@
+interface IToken {
+    public bool transfer(address{any} to, uint amount);
+}
