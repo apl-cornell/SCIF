@@ -97,10 +97,19 @@ public abstract class Expression extends Node {
      * @throws AssertionError if this expression has not been checked for information flow
      */
     public TypeSym type() {
-        if (type == null) {
+        TypeSym known = typeIfChecked();
+        if (known == null) {
             throw new AssertionError("no static type for " + getClass().getSimpleName()
                     + " at " + location);
         }
+        return known;
+    }
+
+    /**
+     * The static type of this expression, or null if it has not been checked for information
+     * flow. The built-in contracts (builtin_files) are compiled to Solidity without that check.
+     */
+    TypeSym typeIfChecked() {
         return type;
     }
 

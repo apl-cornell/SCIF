@@ -91,7 +91,16 @@ public class Cast extends Expression {
 
     @Override
     public compile.ast.Expression solidityCodeGen(List<Statement> result, CompileEnv code) {
-        return new compile.ast.Call(type.id, List.of(arg.solidityCodeGen(result, code)));
+        compile.ast.Expression value = arg.solidityCodeGen(result, code);
+        // Solidity >= 0.8 converts between address and uint256 only through uint160. The
+        // argument's type is unknown only in the built-in contracts, which need no such cast.
+        TypeSym argType = arg.typeIfChecked();
+        String from = argType == null ? "" : argType.getName();
+        if ((type.id.equals(Utils.UINT_TYPE) && from.equals(Utils.ADDRESS_TYPE))
+                || (type.id.equals(Utils.ADDRESS_TYPE) && from.equals(Utils.UINT_TYPE))) {
+            value = new compile.ast.Call("uint160", List.of(value));
+        }
+        return new compile.ast.Call(type.id, List.of(value));
     }
 
     @Override

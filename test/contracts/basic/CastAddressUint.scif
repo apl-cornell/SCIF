@@ -1,0 +1,15 @@
+// Casts between address and uint. Solidity >= 0.8 rejects uint256(address) and
+// address(uint256), so the generated code must go through uint160:
+// uint(uint160(a)) and address(uint160(n)).
+// Found in Uniswap V2's createPair, which sorts the two tokens by address.
+contract CastAddressUint {
+    constructor() { super(); }
+
+    public bool before(address a, address b) {
+        return uint(a) < uint(b);
+    }
+
+    public address fromNumber(uint n) {
+        return address(n);
+    }
+}

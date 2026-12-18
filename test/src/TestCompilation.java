@@ -87,6 +87,18 @@ public class TestCompilation {
                 "generated Solidity must not index an address map with the contract itself");
     }
 
+    /** Casts between address and uint go through uint160, as Solidity >= 0.8 requires. */
+    @Test
+    void testCastAddressUintUsesUint160() throws Exception {
+        String sol = compileToSolidity("basic/CastAddressUint");
+        assertTrue(sol.contains("uint(uint160(a))") && sol.contains("uint(uint160(b))"),
+                "expected uint(a) to compile to uint(uint160(a))");
+        assertTrue(sol.contains("address(uint160(n))"),
+                "expected address(n) to compile to address(uint160(n))");
+        assertFalse(sol.contains("uint(a)"),
+                "generated Solidity must not convert an address straight to uint");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
 //            "applications/Uniswap_ERC20_noe",
